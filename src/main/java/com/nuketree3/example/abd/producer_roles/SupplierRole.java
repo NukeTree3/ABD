@@ -1,0 +1,37 @@
+package com.nuketree3.example.abd.producer_roles;
+
+import com.nuketree3.example.abd.domain.connector.Connector;
+import com.nuketree3.example.abd.enums.Roles;
+import com.nuketree3.example.abd.producerinterfaces.ProductionRole;
+import javafx.scene.paint.Color;
+import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Setter
+public class SupplierRole implements ProductionRole {
+
+    private Color color;
+    private List<Connector> outputConnections;
+
+    public SupplierRole(){
+        color = Color.BLUE;
+        outputConnections = new ArrayList<>();
+    }
+
+    @Override
+    public void executeRole() {
+
+    }
+
+    @Override
+    public Color getRoleColor() {
+        return color;
+    }
+
+    @Override
+    public Roles getRoleName() {
+        return Roles.SUPPLIER;
+    }
+}
