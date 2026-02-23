@@ -4,7 +4,6 @@ import com.nuketree3.example.abd.enums.CargoStatus;
 import javafx.scene.paint.Color;
 import lombok.Data;
 
-import java.awt.geom.Point2D;
 import java.time.Instant;
 import java.time.LocalDateTime;
 

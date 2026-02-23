@@ -10,6 +10,8 @@ import com.nuketree3.example.abd.ui.ProducerSettingWindow;
 import com.nuketree3.example.abd.view.connector.ConnectorVisual;
 import com.nuketree3.example.abd.view.connector.ConnectorVisualManager;
 import javafx.beans.property.BooleanProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.scene.Cursor;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Pane;
@@ -22,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 @Data
 public class ProducerVisualManager {
@@ -199,7 +202,6 @@ public class ProducerVisualManager {
                 node.setCursor(Cursor.DEFAULT);
                 isDragging[0] = false;
 
-                // Возвращаем обычную тень
                 String currentStyle = node.getStyle();
                 node.setStyle(currentStyle.replace(
                         "dropshadow(three-pass-box, rgba(0,0,0,0.5), 10, 0, 0, 3)",
@@ -211,7 +213,6 @@ public class ProducerVisualManager {
             }
         });
 
-        // Обработка входа/выхода курсора
         node.setOnMouseEntered(event -> {
             if (!isDragging[0]) {
                 node.setCursor(Cursor.OPEN_HAND);
@@ -237,5 +238,17 @@ public class ProducerVisualManager {
                 }
             }
         });
+    }
+
+    public List<Producer> getProducers() {
+        return producerVisuals.stream()
+                .map(ProducerVisual::getProducer)
+                .collect(Collectors.toList());
+    }
+
+    public ObservableList<Producer> getObservableProducers() {
+        ObservableList<Producer> list = FXCollections.observableArrayList();
+        list.addAll(getProducers());
+        return list;
     }
 }

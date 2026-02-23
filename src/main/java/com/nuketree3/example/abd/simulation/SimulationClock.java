@@ -47,7 +47,6 @@ public class SimulationClock {
 
     public void awaitNextTick() throws InterruptedException {
         System.out.println("1");
-        // Сначала регистрируем поток, если еще не зарегистрирован
         registerThread();
 
         pauseLock.lock();
@@ -60,30 +59,25 @@ public class SimulationClock {
         }
 
         System.out.println("2");
-        // Главный поток управляет тактом
         System.out.println(Thread.currentThread().equals(getMainThread()));
         if (Thread.currentThread().equals(getMainThread())) {
-            // Ждем, пока все рабочие потоки не будут готовы
             tickPhaser.arriveAndAwaitAdvance();
             System.out.println("3.5");
             currentTick++;
 
             System.out.println("3");
-            // Задержка для контроля скорости
             try {
                 Thread.sleep(getAdjustedTickInterval());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         } else {
-            // Рабочие потоки просто ждут следующего такта
             tickPhaser.arriveAndAwaitAdvance();
         }
     }
 
     public void startSimulation() {
         setPaused(false);
-        // Главный поток начинает такт
         new Thread(this::runMainTickLoop).start();
     }
 
@@ -99,8 +93,7 @@ public class SimulationClock {
     }
 
     private Thread getMainThread() {
-        // Возвращает главный поток управления (можно хранить ссылку)
-        return Thread.currentThread(); // Упрощенная версия
+        return Thread.currentThread();
     }
 
     public void setPaused(boolean paused) {
@@ -124,7 +117,6 @@ public class SimulationClock {
     }
 
     public void shutdown() {
-        // Корректное завершение всех потоков
         setPaused(false);
         registeredThreads.forEach(Thread::interrupt);
         tickPhaser.forceTermination();

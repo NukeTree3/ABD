@@ -2,8 +2,8 @@ module com.nuketree3.example.abd {
     requires javafx.controls;
     requires javafx.graphics;
     requires static lombok;
-    requires java.desktop;
     requires java.management;
+    requires org.apache.poi.ooxml;
 
 
     opens com.nuketree3.example.abd to javafx.fxml;

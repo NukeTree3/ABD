@@ -12,7 +12,6 @@ public class Stopwatch {
     private long elapsedTime;
     private boolean isRunning;
 
-    // Для привязки к UI
     private StringProperty displayTime = new SimpleStringProperty("00:00:00.000");
 
     public Stopwatch() {
@@ -59,7 +58,6 @@ public class Stopwatch {
         return String.format("%02d:%02d:%02d.%03d", hours, minutes, seconds, ms);
     }
 
-    // Для привязки к UI
     public StringProperty displayTimeProperty() {
         return displayTime;
     }

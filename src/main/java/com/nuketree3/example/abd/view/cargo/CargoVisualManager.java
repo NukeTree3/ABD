@@ -13,11 +13,11 @@ import java.util.concurrent.ConcurrentHashMap;
 @Data
 public class CargoVisualManager {
     private final Pane canvas;
-    private List<CargoVisual> cargoVisuals;
+    //private List<CargoVisual> cargoVisuals;
     private AnimationTimer animationTimer;
 
     public CargoVisualManager(Pane canvas) {
-        cargoVisuals = new ArrayList<>();
+        //cargoVisuals = new ArrayList<>();
         this.canvas = canvas;
         //setupAnimationTimer();
     }
@@ -26,14 +26,14 @@ public class CargoVisualManager {
         animationTimer = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                updateAllCargoVisuals();
+                //updateAllCargoVisuals();
             }
         };
     }
 
     public void registerCargo(Cargo cargo) {
         CargoVisual visual = new CargoVisual(cargo);
-        cargoVisuals.add(visual);
+        //cargoVisuals.add(visual);
         canvas.getChildren().add(visual.getCircle());
     }
 //
@@ -44,23 +44,22 @@ public class CargoVisualManager {
 //        }
 //    }
 
-    public void updateAllCargoVisuals() {
-        for (CargoVisual visual : cargoVisuals) {
-            Cargo cargo = visual.getCargo();
-
-            // Показываем/скрываем визуал в зависимости от статуса
-            switch (cargo.getStatus()) {
-                case IN_WAY:
-                    visual.setVisible(true);
-                    visual.updatePosition();
-                    break;
-                case WAITING:
-                case FINISHED:
-                default:
-                    visual.setVisible(false);
-            }
-        }
-    }
+//    public void updateAllCargoVisuals() {
+//        for (CargoVisual visual : cargoVisuals) {
+//            Cargo cargo = visual.getCargo();
+//
+//            switch (cargo.getStatus()) {
+//                case IN_WAY:
+//                    visual.setVisible(true);
+//                    visual.updatePosition();
+//                    break;
+//                case WAITING:
+//                case FINISHED:
+//                default:
+//                    visual.setVisible(false);
+//            }
+//        }
+//    }
 
     public void startRendering() {
         animationTimer.start();

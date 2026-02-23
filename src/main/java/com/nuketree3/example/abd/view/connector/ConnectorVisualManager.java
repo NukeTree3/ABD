@@ -10,6 +10,8 @@ import com.nuketree3.example.abd.view.cargo.CargoVisual;
 import com.nuketree3.example.abd.view.cargo.CargoVisualManager;
 import com.nuketree3.example.abd.view.producer.ProducerVisual;
 import javafx.beans.property.BooleanProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
@@ -20,6 +22,7 @@ import lombok.Data;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 @Data
 public class ConnectorVisualManager {
@@ -107,7 +110,6 @@ public class ConnectorVisualManager {
         VBox startBox = connector.getStart().getBox();
         VBox endBox = connector.getEnd().getBox();
 
-        // Обновляем координаты линии
         line.setStartX(startBox.getLayoutX() + startBox.getWidth() / 2);
         line.setStartY(startBox.getLayoutY() + startBox.getHeight() / 2);
         line.setEndX(endBox.getLayoutX() + endBox.getWidth() / 2);
@@ -183,4 +185,16 @@ public class ConnectorVisualManager {
 //            }
 //        }
 //    }
+
+    public List<Connector> getConnectors() {
+        return connectorVisuals.stream()
+                .map(ConnectorVisual::getConnector)
+                .collect(Collectors.toList());
+    }
+
+    public ObservableList<Connector> getObservableConnectors() {
+        ObservableList<Connector> list = FXCollections.observableArrayList();
+        list.addAll(getConnectors());
+        return list;
+    }
 }

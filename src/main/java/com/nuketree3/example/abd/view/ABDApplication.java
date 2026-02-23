@@ -1,14 +1,16 @@
 package com.nuketree3.example.abd.view;
 
+import com.nuketree3.example.abd.add.TMOTab;
+import com.nuketree3.example.abd.add.network.NetworkAnalysisTab;
+import com.nuketree3.example.abd.add.news.ThreadPoolManager;
 import com.nuketree3.example.abd.domain.ModeChanger;
-import com.nuketree3.example.abd.domain.MutableBoolean;
 import com.nuketree3.example.abd.domain.Recipe;
 import com.nuketree3.example.abd.domain.Stopwatch;
 import com.nuketree3.example.abd.domain.cargo.Cargo;
 import com.nuketree3.example.abd.domain.connector.Connector;
 import com.nuketree3.example.abd.domain.producer.Producer;
-import com.nuketree3.example.abd.enums.CargoStatus;
 import com.nuketree3.example.abd.enums.Mode;
+import com.nuketree3.example.abd.simulation.SimulationClock;
 import com.nuketree3.example.abd.simulation.SimulationController;
 import com.nuketree3.example.abd.ui.*;
 import com.nuketree3.example.abd.view.cargo.CargoVisual;
@@ -33,44 +35,17 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Line;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 
-import javax.management.timer.Timer;
-import javax.swing.*;
-import java.awt.*;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
-
-    /*
-    Надо сделать
-        придумать как подвязать решение СМО
-        проверить оформление многопоточности
-
-    Делаю:
-        добавить сохранение и загрузку
-        добавить различные другие объекты(типа storage)
-        добавить возможность изменения времени симуляции
-
-    Уже готово
-        добавить время создания рецепта
-        добавить редактирование пропускной способности конектора
-        добавить удаление сущностей
-        изменить к конекторе чтобы не ругался на изменение списка во время итерации по нему
-        добавить таймер с начала симуляции
-        +- добавить визуальные данные типа для каждой визуальной сущности
-        +- доделать окна для редактирования грузов и рецептов
-            исправить переход между состояниями(Mode)
-        добавить менеджеры для загрузки рецептов и грузов
-     */
 
 
 public class ABDApplication extends Application {
@@ -80,6 +55,7 @@ public class ABDApplication extends Application {
     private CargoVisualManager cargoVisualManager;
 
     private SimulationController simulationController;
+    private ThreadPoolManager threadPoolManager;
     private List<Producer> producers;
     private List<Connector> connectors;
     private List<Cargo> cargos;
@@ -96,6 +72,9 @@ public class ABDApplication extends Application {
     private Stopwatch time;
     private StringProperty info;
     //private CargoVisualManager cargoVisualManager;
+    private Pane canvas;
+    private TMOTab tmoTab;
+    private TabPane tabPane;
 
     @Override
     public void start(Stage primaryStage) {
@@ -107,44 +86,44 @@ public class ABDApplication extends Application {
         recipes = new ArrayList<>();
 
         time = new Stopwatch();
-
         info = new SimpleStringProperty();
         info.set("⚙");
 
+        canvas = new Pane();
+        canvas.setPrefSize(2000, 2000);
+        canvas.setStyle("-fx-background-color: white;");
 
         cargoSettingWindow = new CargoSettingWindow(cargos);
         recipeSettingWindow = new RecipeSettingWindow(cargos, recipes);
-
-        Pane canvas = new Pane();
-
         producerSettingWindow = new ProducerSettingWindow(500, 800, mode, canvas);
         connectorSettingWindow = new ConnectorSettingWindow(400, 400, mode, canvas);
         producerSettingWindow.setRecipes(recipes);
+        producerSettingWindow.setCargos(cargos);
 
         cargoVisualManager = new CargoVisualManager(canvas);
-
-
-        BorderPane root = new BorderPane();
-
-            //тут
-        root.setTop(createTopMenu(canvas));
-
-        //root.setLeft(createButton());
-
-        root.setCenter(createWorkspace(canvas));
-
-
         connectorVisualManager = new ConnectorVisualManager(canvas, isInfoVisible, mode);
+
         simulationController = new SimulationController(connectorVisualManager);
+        //SimulationClock simulationClock = new SimulationClock();
+        //threadPoolManager = new ThreadPoolManager(simulationClock);
+
+
         producerVisualManager = new ProducerVisualManager(mode, connectorVisualManager, canvas, isInfoVisible);
         producerVisualManager.setProducerSettingWindow(producerSettingWindow);
         producerSettingWindow.setProducerVisualManager(producerVisualManager);
 
         connectorSettingWindow.setConnectorVisualManager(connectorVisualManager);
         connectorVisualManager.setConnectorSettingWindow(connectorSettingWindow);
+
+        setupTabs();
+
+        BorderPane root = new BorderPane();
+        root.setTop(createTopMenu(canvas));
+        root.setCenter(tabPane);
+
         Scene scene = new Scene(root, 1200, 800);
         primaryStage.setScene(scene);
-        primaryStage.setTitle("Складская логистика - Симулятор");
+        primaryStage.setTitle("Складская логистика - Симулятор с ТМО-анализом");
         primaryStage.show();
     }
 
@@ -152,9 +131,45 @@ public class ABDApplication extends Application {
         launch(args);
     }
 
-    public void setCargo(Cargo cargo) {
+//    public void setCargo(Cargo cargo) {
+//
+//        cargoVisualManager.registerCargo(cargo);
+//    }
 
-        cargoVisualManager.registerCargo(cargo);
+
+    private void setupTabs() {
+        tabPane = new TabPane();
+
+        Tab mainTab = new Tab("Рабочее пространство");
+        mainTab.setClosable(false);
+
+        ScrollPane scrollPane = new ScrollPane();
+        scrollPane.setFitToWidth(true);
+        scrollPane.setFitToHeight(true);
+        scrollPane.setPannable(true);
+        scrollPane.setContent(canvas);
+
+        StackPane workspaceContainer = new StackPane();
+        workspaceContainer.getChildren().add(scrollPane);
+
+        createMouseSetup(scrollPane, canvas);
+
+        mainTab.setContent(workspaceContainer);
+
+        tmoTab = new TMOTab(
+                connectorVisualManager,
+                producerVisualManager);
+        tmoTab.setClosable(false);
+
+        NetworkAnalysisTab networkTab = new NetworkAnalysisTab(
+                producerVisualManager,
+                connectorVisualManager,
+                time
+        );
+        networkTab.setClosable(false);
+        tabPane.getTabs().addAll(mainTab, tmoTab, networkTab);
+
+        tabPane.getSelectionModel().select(0);
     }
 
     private Button createButton() {
@@ -176,10 +191,11 @@ public class ABDApplication extends Application {
 
                 simulationController.initializeSimulation(
                         producerVisualManager.getProducerVisuals().stream().map(ProducerVisual::getProducer).toList(),
-                        connectorVisualManager.getConnectorVisuals().stream().map(ConnectorVisual::getConnector).toList(),
-                        cargoVisualManager.getCargoVisuals().stream().map(CargoVisual::getCargo).toList()
+                        connectorVisualManager.getConnectorVisuals().stream().map(ConnectorVisual::getConnector).toList()
                 );
-//                cargoVisualManager.startRendering();
+
+//                threadPoolManager.startSimulation(producerVisualManager.getProducerVisuals().stream().map(ProducerVisual::getProducer).toList(),
+//                        connectorVisualManager.getConnectorVisuals().stream().map(ConnectorVisual::getConnector).toList());
                 simulationController.startSimulation();
             } else {
                 if (!simulationController.getClock().isPaused()) {
@@ -188,6 +204,7 @@ public class ABDApplication extends Application {
                     info.set("⚙");
                     time.pause();
 //                    cargoVisualManager.stopRendering();
+                    //threadPoolManager.pauseSimulation();
                     simulationController.pauseSimulation();
                     isInfoVisible.setValue(true);
                 } else {
@@ -196,6 +213,7 @@ public class ABDApplication extends Application {
                     info.set("\uD83D\uDFE5");
                     time.start();
 //                    cargoVisualManager.startRendering();
+                    //threadPoolManager.resumeSimulation();
                     simulationController.resumeSimulation();
                     isInfoVisible.setValue(false);
                 }
@@ -239,7 +257,7 @@ public class ABDApplication extends Application {
             mode.setMode(Mode.SettingWindow);
         });
         item_2.setOnAction(e -> {
-            draggableWindow = createSettingsWindow(canvas, 400, 400);
+            draggableWindow = createSettingsWindow(canvas, 600, 450);
             draggableWindow.addContent(cargoSettingWindow.setupContent());
             draggableWindow.showAt(200, 200);
             mode.setMode(Mode.SettingWindow);
@@ -395,7 +413,7 @@ public class ABDApplication extends Application {
         MenuItem receiverBlock = new MenuItem("Receiver");
         blocksMenu.getItems().addAll(producerBlock, storageBlock, processorBlock, receiverBlock);
 
-        MenuItem createConnector = new MenuItem("Connector");
+        MenuItem createConnector = new MenuItem("Текстовое описание");
 
 
         createMenu.getItems().addAll(blocksMenu, createConnector);
@@ -406,9 +424,9 @@ public class ABDApplication extends Application {
         contextMenu.getItems().addAll(createMenu, editItem, deleteItem);
 
         producerBlock.setOnAction(e -> handleCreateProducer(canvas));
-        storageBlock.setOnAction(e -> handleCreateStorage(canvas));
-        processorBlock.setOnAction(e -> handleCreateProcessor(canvas));
-        receiverBlock.setOnAction(e -> handleCreateReceiver(canvas));
+        storageBlock.setOnAction(e -> System.out.println("storage"));
+        processorBlock.setOnAction(e -> System.out.println("processor"));
+        receiverBlock.setOnAction(e -> System.out.println("receiver"));
 
         //createConnector.setOnAction(e -> createConnectorBetweenTwoProducer(canvas));
 
@@ -525,7 +543,7 @@ public class ABDApplication extends Application {
 
         producerVisual.getProducer().setCargoStorageOutput(cargoStorageOutput);
 
-        setCargo(cargo);
+//        setCargo(cargo);
 
         canvas.getChildren().add(producerVisual.getBox());
 

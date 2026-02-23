@@ -41,7 +41,6 @@ public class CargoVisual {
         circle.setStroke(Color.BLACK);
         circle.setStrokeWidth(1);
 
-        // Добавляем подсказку
         Tooltip tooltip = new Tooltip(cargo.getName() + " (ID: " + cargo.getId() + ")");
         Tooltip.install(circle, tooltip);
 
